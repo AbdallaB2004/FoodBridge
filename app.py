@@ -3,6 +3,7 @@
 Run it:
     python init_db.py      first time, builds the database
     python app.py          starts the site at http://127.0.0.1:5000
+    pytest                 runs the tests
 
 app.py is split into sections, one per epic, each labelled with its owner and
 Jira reference (board project FOOD). Accounts and Dashboards are built; the
@@ -274,6 +275,24 @@ def admin():
     # FB-E7 (Devidas). Not built yet. Covers the users/donations view (FOOD-22)
     # and the totals report (FOOD-23).
     return render_template("admin.html")
+
+
+# ============================================================================
+# 9. POLISH  (FB-E8 / FOOD-24, Sprint 4)
+# ============================================================================
+# Optional extras for once the core flow works. Usability fixes from pilot
+# feedback (Devidas, FOOD-25) are changes to existing pages, so no stub here.
+
+def send_collection_reminders():
+    # FB-E8 (Abdalla, FOOD-26). Not built yet. Emails recipients about
+    # collections that are due soon, so it needs reservations (FB-E4) first.
+    raise NotImplementedError
+
+
+def donor_impact_stats(donor_id):
+    # FB-E8 (Petru, FOOD-27). Not built yet. Totals for one donor, such as how
+    # much of what they listed was collected.
+    raise NotImplementedError
 
 
 # ============================================================================
