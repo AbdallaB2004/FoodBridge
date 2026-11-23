@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Add a listing{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-7">
+    <h1 class="h3 mb-3">List surplus food</h1>
+    <form method="post" novalidate>
+      <div class="mb-3">
+        <label class="form-label" for="title">Title</label>
+        <input class="form-control" id="title" name="title" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="category">Category</label>
+        <input class="form-control" id="category" name="category" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="quantity">Quantity</label>
+        <input class="form-control" type="number" id="quantity" name="quantity" min="1" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="location">Location</label>
+        <input class="form-control" id="location" name="location" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="collection_deadline">Collect by</label>
+        <input class="form-control" type="date" id="collection_deadline" name="collection_deadline" required>
+      </div>
+      <button class="btn btn-success" type="submit">Add listing</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

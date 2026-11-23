@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Browse{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Available food</h1>
+{% if listings %}
+  <div class="row g-3">
+    {% for item in listings %}
+    <div class="col-sm-6 col-lg-4">
+      <div class="card h-100">
+        <div class="card-body">
+          <h5 class="card-title">{{ item["title"] }}</h5>
+          <p class="card-text text-muted mb-0">{{ item["category"] }}, {{ item["quantity"] }}, {{ item["location"] }}</p>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="text-muted">Nothing here yet. Listings show up once the Listings feature is built.</p>
+{% endif %}
+{% endblock %}

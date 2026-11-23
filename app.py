@@ -1,0 +1,180 @@
+"""FoodBridge, a surplus food redistribution app.
+
+Run it:
+    python init_db.py      first time, builds the database
+    python seed_demo.py    optional, fills it with demo data
+    python app.py          starts the site at http://127.0.0.1:5000
+
+app.py is split into sections, one per epic, each labelled with its owner and
+Jira reference (board project FOOD). Accounts and Dashboards are built; the
+rest are skeletons for their owners to fill in.
+"""
+
+import sqlite3
+
+from flask import Flask, flash, g, redirect, render_template, request, url_for
+
+app = Flask(__name__)
+
+# Simple config, nothing to set up. Flask needs a SECRET_KEY to sign the login
+# cookie; this fixed value is fine for a local demo.
+app.config["SECRET_KEY"] = "foodbridge-demo-key"
+app.config["DATABASE"] = "foodbridge.db"
+
+
+# ============================================================================
+# 1. DATABASE HELPERS  (shared)
+# ============================================================================
+# get_db gives you the connection for this request. query_db reads rows,
+# execute_db writes and returns the new row's id.
+
+def get_db():
+    if "db" not in g:
+        g.db = sqlite3.connect(app.config["DATABASE"])
+        g.db.row_factory = sqlite3.Row  # rows behave like dicts, e.g. row["title"]
+        g.db.execute("PRAGMA foreign_keys = ON;")
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(exception):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
+
+
+def query_db(query, args=(), one=False):
+    cur = get_db().execute(query, args)
+    rows = cur.fetchall()
+    cur.close()
+    return (rows[0] if rows else None) if one else rows
+
+
+def execute_db(query, args=()):
+    conn = get_db()
+    cur = conn.execute(query, args)
+    conn.commit()
+    last_id = cur.lastrowid
+    cur.close()
+    return last_id
+
+
+# ============================================================================
+# 2. ACCOUNTS / AUTH  (Abdalla, FB-E1 / FOOD-2)
+# ============================================================================
+# Register, log in, log out.
+
+@app.route("/")
+def index():
+    return render_template("index.html")
+
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    # FB-E1. Page renders; saving isn't wired up yet.
+    return render_template("auth/register.html")
+
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    # FB-E1. Page renders; sign-in isn't wired up yet.
+    return render_template("auth/login.html")
+
+
+@app.route("/logout")
+def logout():
+    # FB-E1.
+    return redirect(url_for("index"))
+
+
+# ============================================================================
+# 3. LISTINGS  (Petru, FB-E2 / FOOD-5)
+# ============================================================================
+# Donors post surplus food and manage their own listings.
+
+@app.route("/listings/add", methods=["GET", "POST"])
+def listings_add():
+    # FB-E2 (Petru). Not built yet.
+    return render_template("listings/form.html", listing=None)
+
+
+# ============================================================================
+# 4. DISCOVERY / SEARCH  (Petru, FB-E3 / FOOD-8)
+# ============================================================================
+# Browsing and filtering what's available.
+
+@app.route("/listings")
+def listings_list():
+    # FB-E3 (Petru). Not built yet, so nothing shows here for now.
+    listings = []
+    return render_template("listings/list.html", listings=listings)
+
+
+# ============================================================================
+# 5. RESERVATIONS  (Devidas, FB-E4 / FOOD-11)
+# ============================================================================
+# A recipient claims a listing to collect, and can cancel it.
+
+@app.route("/listings/<int:listing_id>/reserve", methods=["POST"])
+def reserve(listing_id):
+    # FB-E4 (Devidas). Not built yet.
+    flash("Reservations aren't built yet.", "warning")
+    return redirect(url_for("listings_list"))
+
+
+@app.route("/reservations/<int:reservation_id>/cancel", methods=["POST"])
+def cancel_reservation(reservation_id):
+    # FB-E4 (Devidas). Not built yet.
+    flash("Cancelling isn't built yet.", "warning")
+    return redirect(url_for("dashboard"))
+
+
+# ============================================================================
+# 6. INTEGRITY GUARDS  (Petru, FB-E5 / FOOD-15)
+# ============================================================================
+# No double-booking a listing (FOOD-16), expired food drops out (FOOD-17).
+
+def mark_expired():
+    # FB-E5 (Petru). Not built yet.
+    raise NotImplementedError
+
+
+# ============================================================================
+# 7. DASHBOARDS  (Abdalla, FB-E6 / FOOD-18)
+# ============================================================================
+# A donor sees their listings (FOOD-19); a recipient sees their collections
+# (FOOD-20).
+
+@app.route("/dashboard")
+def dashboard():
+    # FB-E6. Role based view, built in the next commits.
+    return render_template("dashboard.html")
+
+
+# ============================================================================
+# 8. ADMIN  (Devidas, FB-E7 / FOOD-21)
+# ============================================================================
+# All users and donations (FOOD-22), and a totals report (FOOD-23).
+
+@app.route("/admin")
+def admin():
+    # FB-E7 (Devidas). Not built yet.
+    return render_template("admin.html")
+
+
+# ============================================================================
+# ERROR HANDLERS
+# ============================================================================
+
+@app.errorhandler(404)
+def not_found(e):
+    return render_template("_error.html", code=404, message="Page not found."), 404
+
+
+@app.errorhandler(500)
+def server_error(e):
+    return render_template("_error.html", code=500, message="Something went wrong."), 500
+
+
+if __name__ == "__main__":
+    app.run(debug=True, port=5000)

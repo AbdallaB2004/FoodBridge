@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Sign up{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-sm-9 col-md-6 col-lg-5">
+    <h1 class="h3 mb-3">Create an account</h1>
+    <form method="post" novalidate>
+      <div class="mb-3">
+        <label class="form-label" for="name">Name</label>
+        <input class="form-control" type="text" id="name" name="name" value="{{ name|default('') }}" required autofocus>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="email">Email</label>
+        <input class="form-control" type="email" id="email" name="email" value="{{ email|default('') }}" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="password">Password</label>
+        <input class="form-control" type="password" id="password" name="password" minlength="8" required>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="role">I am a</label>
+        <select class="form-select" id="role" name="role">
+          <option value="donor">Donor (café, shop, restaurant)</option>
+          <option value="recipient">Recipient (charity)</option>
+        </select>
+      </div>
+      <button class="btn btn-success w-100" type="submit">Sign up</button>
+    </form>
+    <p class="small text-muted mt-3 mb-0">Already have an account? <a href="{{ url_for('login') }}">Log in</a>.</p>
+  </div>
+</div>
+{% endblock %}
