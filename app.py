@@ -202,8 +202,16 @@ def mark_expired():
 # (FOOD-20).
 
 @app.route("/dashboard")
+@login_required
 def dashboard():
-    # FB-E6. Role based view, built in the next commits.
+    # FB-E6. Donors see their own listings (FOOD-19); recipients see their
+    # collections (FOOD-20); anyone else gets a simple landing.
+    if current_user.role == "donor":
+        listings = query_db(
+            "SELECT * FROM listings WHERE donor_id = ? ORDER BY created_at DESC",
+            (current_user.id,),
+        )
+        return render_template("dashboard_donor.html", listings=listings)
     return render_template("dashboard.html")
 
 

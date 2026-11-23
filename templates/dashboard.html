@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Dashboard{% endblock %}
 {% block content %}
-<h1 class="h3 mb-4">Your dashboard</h1>
-<p class="text-muted">Sign in to see your listings or collections here.</p>
+<h1 class="h3 mb-3">Welcome, {{ current_user.name }}</h1>
+<p class="text-muted">Your dashboard will show your activity here.</p>
 {% endblock %}
