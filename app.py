@@ -24,6 +24,10 @@ app = Flask(__name__)
 # cookie; this fixed value is fine for a local demo.
 app.config["SECRET_KEY"] = "foodbridge-demo-key"
 app.config["DATABASE"] = "foodbridge.db"
+# sensible cookie defaults so the login session can't be read by scripts or
+# sent from another site
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 login_manager = LoginManager(app)
 login_manager.login_view = "login"
