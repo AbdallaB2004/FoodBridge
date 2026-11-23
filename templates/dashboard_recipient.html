@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Your collections{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">Your collections</h1>
+
+{% if collections %}
+<div class="table-responsive">
+  <table class="table align-middle">
+    <thead>
+      <tr><th>Food</th><th>Category</th><th>Location</th><th>Collect by</th><th>Status</th><th></th></tr>
+    </thead>
+    <tbody>
+      {% for c in collections %}
+      <tr>
+        <td>{{ c["title"] }}</td>
+        <td>{{ c["category"] }}</td>
+        <td>{{ c["location"] }}</td>
+        <td>{{ c["collection_deadline"] }}</td>
+        <td><span class="badge text-bg-secondary">{{ c["reservation_status"] }}</span></td>
+        <td class="text-end">
+          {% if c["reservation_status"] == "reserved" %}
+          <form method="post" action="{{ url_for('cancel_reservation', reservation_id=c['reservation_id']) }}">
+            <button class="btn btn-outline-danger btn-sm" type="submit">Cancel</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="text-muted">You haven't reserved anything yet. Browse available food to get started.</p>
+{% endif %}
+{% endblock %}

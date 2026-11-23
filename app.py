@@ -212,6 +212,19 @@ def dashboard():
             (current_user.id,),
         )
         return render_template("dashboard_donor.html", listings=listings)
+    if current_user.role == "recipient":
+        collections = query_db(
+            """
+            SELECT r.id AS reservation_id, r.status AS reservation_status,
+                   l.title, l.category, l.location, l.collection_deadline
+            FROM reservations r
+            JOIN listings l ON l.id = r.listing_id
+            WHERE r.recipient_id = ?
+            ORDER BY l.collection_deadline
+            """,
+            (current_user.id,),
+        )
+        return render_template("dashboard_recipient.html", collections=collections)
     return render_template("dashboard.html")
 
 
