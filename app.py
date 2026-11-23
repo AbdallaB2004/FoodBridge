@@ -2,7 +2,6 @@
 
 Run it:
     python init_db.py      first time, builds the database
-    python seed_demo.py    optional, fills it with demo data
     python app.py          starts the site at http://127.0.0.1:5000
 
 app.py is split into sections, one per epic, each labelled with its owner and
@@ -99,19 +98,23 @@ def index():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     # FB-E1. Create a user with a hashed password, then send them to log in.
+    # People sign up as a donor or recipient; admins are set with make_admin.py.
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard"))
+
     if request.method == "POST":
         name = request.form.get("name", "").strip()
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
         role = request.form.get("role", "")
 
-        if not name or not email or len(password) < 8 or role not in ("donor", "recipient"):
+        if not name or "@" not in email or len(password) < 8 or role not in ("donor", "recipient"):
             flash("Please fill everything in. Password needs 8+ characters.", "danger")
-            return render_template("auth/register.html", name=name, email=email)
+            return render_template("auth/register.html", name=name, email=email, role=role)
 
         if query_db("SELECT id FROM users WHERE email = ?", (email,), one=True):
             flash("That email is already registered.", "danger")
-            return render_template("auth/register.html", name=name, email=email)
+            return render_template("auth/register.html", name=name, email=email, role=role)
 
         execute_db(
             "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
@@ -126,6 +129,9 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     # FB-E1. Check the email and password, then start a session.
+    if current_user.is_authenticated:
+        return redirect(url_for("dashboard"))
+
     if request.method == "POST":
         email = request.form.get("email", "").strip().lower()
         password = request.form.get("password", "")
@@ -155,12 +161,16 @@ def logout():
 @app.route("/listings/add", methods=["GET", "POST"])
 def listings_add():
     # FB-E2 (Petru, FOOD-5). Not built yet.
+    if request.method == "POST":
+        flash("Adding listings isn't built yet.", "warning")
     return render_template("listings/form.html", listing=None)
 
 
 @app.route("/listings/<int:listing_id>/edit", methods=["GET", "POST"])
 def listings_edit(listing_id):
     # FB-E2 (Petru, FOOD-5). Not built yet.
+    if request.method == "POST":
+        flash("Editing listings isn't built yet.", "warning")
     return render_template("listings/form.html", listing=None)
 
 
@@ -178,7 +188,7 @@ def listings_delete(listing_id):
 
 @app.route("/listings")
 def listings_list():
-    # FB-E3 (Petru). Not built yet, so nothing shows here for now.
+    # FB-E3 (Petru, FOOD-8). Not built yet, so nothing shows here for now.
     listings = []
     return render_template("listings/list.html", listings=listings)
 
@@ -231,7 +241,7 @@ def mark_expired():
 @login_required
 def dashboard():
     # FB-E6. Donors see their own listings (FOOD-19); recipients see their
-    # collections (FOOD-20); anyone else gets a simple landing.
+    # collections (FOOD-20); admins go to the admin page.
     if current_user.role == "donor":
         listings = query_db(
             "SELECT * FROM listings WHERE donor_id = ? ORDER BY created_at DESC",
@@ -251,7 +261,7 @@ def dashboard():
             (current_user.id,),
         )
         return render_template("dashboard_recipient.html", collections=collections)
-    return render_template("dashboard.html")
+    return redirect(url_for("admin"))
 
 
 # ============================================================================

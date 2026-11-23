@@ -21,6 +21,9 @@ python app.py                 # http://127.0.0.1:5000
 That's it, nothing to configure. If you want a clean database, run `python init_db.py`
 again (it wipes and rebuilds).
 
+Sign up on the site as a donor or recipient to try it. For an admin account, sign up
+first and then run `python make_admin.py you@example.com`.
+
 ## Where to read what
 
 | Doc | What's in it |
@@ -35,10 +38,11 @@ Jira board (our source of truth for tasks): project **FOOD** on Atlassian.
 ## How the code is laid out
 
 ```
-code/
+foodbridge/
   app.py            # the whole app, split into sections by owner
   schema.sql        # the 3 tables: users, listings, reservations
   init_db.py        # builds foodbridge.db from schema.sql
+  make_admin.py     # turns an existing account into an admin
   templates/        # the pages (base.html is the shared layout)
   static/css/       # styling
 ```

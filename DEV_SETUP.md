@@ -5,8 +5,8 @@ Do this once when you first clone the repo.
 ## 1. Clone and enter
 
 ```bash
-git clone <repo-url>
-cd code
+git clone https://github.com/AbdallaB2004/foodbridge.git
+cd foodbridge
 ```
 
 ## 2. Virtual environment
@@ -39,6 +39,15 @@ python app.py
 ```
 
 Open http://127.0.0.1:5000. Stop it with Ctrl+C.
+
+## 5. Test accounts
+
+Sign up on the site as a donor or a recipient to try each side. There's no admin
+sign up on purpose. To get an admin account, register normally and then run:
+
+```bash
+python make_admin.py you@example.com
+```
 
 ## Every time you sit down
 

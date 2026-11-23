@@ -7,7 +7,7 @@ writing the report. IDs line up with the epics on the FOOD board.
 
 | ID | Epic | Requirement |
 | --- | --- | --- |
-| FR-01 | FB-E1 | Users register with name, email, password and a role (donor, recipient or admin). |
+| FR-01 | FB-E1 | Users register with name, email and password as a donor or recipient. Admin accounts are set up separately. |
 | FR-02 | FB-E1 | Users log in and out, with a session kept on success. |
 | FR-03 | FB-E2 | Donors create, edit and delete their own food listings (title, category, quantity, location, collection deadline). |
 | FR-04 | FB-E3 | Anyone can browse available listings and filter by category and location. |
