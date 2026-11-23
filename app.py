@@ -13,7 +13,10 @@ rest are skeletons for their owners to fill in.
 import sqlite3
 
 from flask import Flask, flash, g, redirect, render_template, request, url_for
-from werkzeug.security import generate_password_hash
+from flask_login import (
+    LoginManager, UserMixin, current_user, login_required, login_user, logout_user,
+)
+from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 
@@ -21,6 +24,11 @@ app = Flask(__name__)
 # cookie; this fixed value is fine for a local demo.
 app.config["SECRET_KEY"] = "foodbridge-demo-key"
 app.config["DATABASE"] = "foodbridge.db"
+
+login_manager = LoginManager(app)
+login_manager.login_view = "login"
+login_manager.login_message = "Please log in first."
+login_manager.login_message_category = "warning"
 
 
 # ============================================================================
@@ -63,7 +71,21 @@ def execute_db(query, args=()):
 # ============================================================================
 # 2. ACCOUNTS / AUTH  (Abdalla, FB-E1 / FOOD-2)
 # ============================================================================
-# Register, log in, log out.
+# Register, log in, log out. Flask-Login keeps track of who's signed in.
+
+class User(UserMixin):
+    def __init__(self, row):
+        self.id = row["id"]
+        self.name = row["name"]
+        self.email = row["email"]
+        self.role = row["role"]
+
+
+@login_manager.user_loader
+def load_user(user_id):
+    row = query_db("SELECT * FROM users WHERE id = ?", (user_id,), one=True)
+    return User(row) if row else None
+
 
 @app.route("/")
 def index():
@@ -99,13 +121,25 @@ def register():
 
 @app.route("/login", methods=["GET", "POST"])
 def login():
-    # FB-E1. Page renders; sign-in isn't wired up yet.
+    # FB-E1. Check the email and password, then start a session.
+    if request.method == "POST":
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        row = query_db("SELECT * FROM users WHERE email = ?", (email,), one=True)
+        if row and check_password_hash(row["password_hash"], password):
+            login_user(User(row))
+            return redirect(url_for("dashboard"))
+        flash("Wrong email or password.", "danger")
+        return render_template("auth/login.html", email=email)
     return render_template("auth/login.html")
 
 
 @app.route("/logout")
+@login_required
 def logout():
     # FB-E1.
+    logout_user()
+    flash("Logged out.", "success")
     return redirect(url_for("index"))
 
 
