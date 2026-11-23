@@ -154,8 +154,21 @@ def logout():
 
 @app.route("/listings/add", methods=["GET", "POST"])
 def listings_add():
-    # FB-E2 (Petru). Not built yet.
+    # FB-E2 (Petru, FOOD-5). Not built yet.
     return render_template("listings/form.html", listing=None)
+
+
+@app.route("/listings/<int:listing_id>/edit", methods=["GET", "POST"])
+def listings_edit(listing_id):
+    # FB-E2 (Petru, FOOD-5). Not built yet.
+    return render_template("listings/form.html", listing=None)
+
+
+@app.route("/listings/<int:listing_id>/delete", methods=["POST"])
+def listings_delete(listing_id):
+    # FB-E2 (Petru, FOOD-5). Not built yet.
+    flash("Deleting listings isn't built yet.", "warning")
+    return redirect(url_for("dashboard"))
 
 
 # ============================================================================
@@ -177,15 +190,23 @@ def listings_list():
 
 @app.route("/listings/<int:listing_id>/reserve", methods=["POST"])
 def reserve(listing_id):
-    # FB-E4 (Devidas). Not built yet.
+    # FB-E4 (Devidas, FOOD-11). Not built yet. Needs the FB-E5 guards first:
+    # no double-booking (FOOD-16) and not past its deadline (FOOD-17).
     flash("Reservations aren't built yet.", "warning")
     return redirect(url_for("listings_list"))
 
 
 @app.route("/reservations/<int:reservation_id>/cancel", methods=["POST"])
 def cancel_reservation(reservation_id):
-    # FB-E4 (Devidas). Not built yet.
+    # FB-E4 (Devidas, FOOD-11). Not built yet.
     flash("Cancelling isn't built yet.", "warning")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/reservations/<int:reservation_id>/collect", methods=["POST"])
+def mark_collected(reservation_id):
+    # FB-E4 (Devidas, FOOD-11). Not built yet.
+    flash("Marking collected isn't built yet.", "warning")
     return redirect(url_for("dashboard"))
 
 
@@ -195,7 +216,8 @@ def cancel_reservation(reservation_id):
 # No double-booking a listing (FOOD-16), expired food drops out (FOOD-17).
 
 def mark_expired():
-    # FB-E5 (Petru). Not built yet.
+    # FB-E5 (Petru, FOOD-17). Not built yet. The no-double-booking rule is
+    # FOOD-16, enforced inside the reserve route.
     raise NotImplementedError
 
 
@@ -239,7 +261,8 @@ def dashboard():
 
 @app.route("/admin")
 def admin():
-    # FB-E7 (Devidas). Not built yet.
+    # FB-E7 (Devidas). Not built yet. Covers the users/donations view (FOOD-22)
+    # and the totals report (FOOD-23).
     return render_template("admin.html")
 
 
