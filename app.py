@@ -13,6 +13,7 @@ rest are skeletons for their owners to fill in.
 import sqlite3
 
 from flask import Flask, flash, g, redirect, render_template, request, url_for
+from werkzeug.security import generate_password_hash
 
 app = Flask(__name__)
 
@@ -71,7 +72,28 @@ def index():
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
-    # FB-E1. Page renders; saving isn't wired up yet.
+    # FB-E1. Create a user with a hashed password, then send them to log in.
+    if request.method == "POST":
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        role = request.form.get("role", "")
+
+        if not name or not email or len(password) < 8 or role not in ("donor", "recipient"):
+            flash("Please fill everything in. Password needs 8+ characters.", "danger")
+            return render_template("auth/register.html", name=name, email=email)
+
+        if query_db("SELECT id FROM users WHERE email = ?", (email,), one=True):
+            flash("That email is already registered.", "danger")
+            return render_template("auth/register.html", name=name, email=email)
+
+        execute_db(
+            "INSERT INTO users (name, email, password_hash, role) VALUES (?, ?, ?, ?)",
+            (name, email, generate_password_hash(password), role),
+        )
+        flash("Account created. Please log in.", "success")
+        return redirect(url_for("login"))
+
     return render_template("auth/register.html")
 
 
