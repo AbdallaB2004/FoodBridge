@@ -2,6 +2,37 @@
 {% block title %}Browse{% endblock %}
 {% block content %}
 <h1 class="h3 mb-4">Available food</h1>
+
+{# ---- Filter form (FB-E3 / FOOD-8) ----
+   method="get" puts the choices in the address bar, e.g.
+   /listings?category=Bakery&location=leeds, which is what listings_list reads. #}
+<form method="get" action="{{ url_for('listings_list') }}" class="row g-2 align-items-end mb-4">
+  <div class="col-sm-4">
+    <label for="category" class="form-label">Category</label>
+    <select id="category" name="category" class="form-select">
+      <option value="">All categories</option>
+      {# Only categories that have something available right now. "selected"
+         keeps the user's choice showing after the page reloads. #}
+      {% for c in categories %}
+      <option value="{{ c }}" {% if c == category %}selected{% endif %}>{{ c }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-sm-4">
+    <label for="location" class="form-label">Location</label>
+    <input id="location" name="location" type="text" class="form-control"
+           placeholder="e.g. Leeds" value="{{ location }}">
+  </div>
+  <div class="col-sm-4 d-flex gap-2">
+    <button type="submit" class="btn btn-primary">Search</button>
+    {# Only show "Clear" when a filter is actually on. #}
+    {% if category or location %}
+    <a href="{{ url_for('listings_list') }}" class="btn btn-outline-secondary">Clear</a>
+    {% endif %}
+  </div>
+</form>
+
+{# ---- The listings ---- #}
 {% if listings %}
   <div class="row g-3">
     {% for item in listings %}
@@ -9,13 +40,21 @@
       <div class="card h-100">
         <div class="card-body">
           <h5 class="card-title">{{ item["title"] }}</h5>
-          <p class="card-text text-muted mb-0">{{ item["category"] }}, {{ item["quantity"] }}, {{ item["location"] }}</p>
+          <span class="badge text-bg-secondary mb-2">{{ item["category"] }}</span>
+          <p class="card-text mb-1">Quantity: {{ item["quantity"] }}</p>
+          <p class="card-text mb-1">Collect from: {{ item["location"] }}</p>
+          <p class="card-text text-muted mb-0">Collect by: {{ item["collection_deadline"] }}</p>
         </div>
+        {# Devidas (FB-E4 / FOOD-11) adds the Reserve button here. #}
       </div>
     </div>
     {% endfor %}
   </div>
+{% elif category or location %}
+  {# Filters are on but nothing matched. The flash message says so too. #}
+  <p class="text-muted">Try a different category or location, or
+     <a href="{{ url_for('listings_list') }}">see everything</a>.</p>
 {% else %}
-  <p class="text-muted">Nothing here yet. Listings show up once the Listings feature is built.</p>
+  <p class="text-muted">There's no food available right now. Check back soon.</p>
 {% endif %}
 {% endblock %}

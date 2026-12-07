@@ -358,11 +358,74 @@ def listings_delete(listing_id):
 # ============================================================================
 # Browsing and filtering what's available.
 
+# Rules this section follows:
+#   - Anyone can browse, even without logging in (FR-04).
+#   - Only listings that can still be collected are shown: status is
+#     'available' AND the deadline hasn't passed yet.
+#   - Filters come from the address bar, e.g. /listings?category=Bakery&location=leeds
+#     so a filtered page can be bookmarked or shared.
+
 @app.route("/listings")
 def listings_list():
-    # FB-E3 (Petru, FOOD-8). Not built yet, so nothing shows here for now.
-    listings = []
-    return render_template("listings/list.html", listings=listings)
+    # FB-E3 (Petru, FOOD-8). Browse available listings, with optional filters.
+
+    # Read the filters from the address bar. If they aren't there, they
+    # come back as empty strings, which means "don't filter on this".
+    category = request.args.get("category", "").strip()
+    location = request.args.get("location", "").strip()
+
+    # Start with the conditions that always apply, then add the filters
+    # the user picked. Only fixed bits of SQL go into the conditions list;
+    # anything the user typed goes into params and is passed through a ?
+    # placeholder, so this is still fully parameterised (house rule 1).
+    conditions = ["status = 'available'", "collection_deadline >= ?"]
+    params = [date.today().isoformat()]
+
+    if category:
+        # Category is an exact match, because it comes from a dropdown.
+        conditions.append("category = ?")
+        params.append(category)
+
+    if location:
+        # Location is a partial match that ignores upper/lower case, so
+        # typing "leeds" also finds "Leeds City Centre".
+        conditions.append("LOWER(location) LIKE ?")
+        params.append(f"%{location.lower()}%")
+
+    listings = query_db(
+        "SELECT * FROM listings WHERE " + " AND ".join(conditions)
+        + " ORDER BY collection_deadline, created_at",  # soonest deadline first
+        params,
+    )
+
+    # The category dropdown is built from what's actually available right
+    # now, so nobody picks a category that has nothing in it.
+    categories = [
+        row["category"]
+        for row in query_db(
+            """
+            SELECT DISTINCT category FROM listings
+            WHERE status = 'available' AND collection_deadline >= ?
+            ORDER BY category
+            """,
+            (date.today().isoformat(),),
+        )
+    ]
+
+    # Tell the user when their filters found nothing, rather than just
+    # showing an empty page.
+    if not listings and (category or location):
+        flash("No listings match those filters.", "warning")
+
+    # The chosen filters are sent back too, so the form can keep them
+    # filled in after the page reloads.
+    return render_template(
+        "listings/list.html",
+        listings=listings,
+        categories=categories,
+        category=category,
+        location=location,
+    )
 
 
 # ============================================================================
