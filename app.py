@@ -458,12 +458,83 @@ def mark_collected(reservation_id):
 # ============================================================================
 # 6. INTEGRITY GUARDS  (Petru, FB-E5 / FOOD-15)
 # ============================================================================
-# No double-booking a listing (FOOD-16), expired food drops out (FOOD-17).
+# Two guards live here:
+#   - mark_expired() turns old 'available' listings into 'expired'. It runs
+#     by itself before every page load, so nobody has to remember to call it.
+#   - claim_listing() is the ONLY safe way to reserve a listing. Devidas's
+#     reserve route (FB-E4) should call it instead of writing its own SQL.
+# Behind both, a unique index in schema.sql stops the database ever holding
+# two active reservations for one listing, even if the code gets it wrong.
+
 
 def mark_expired():
-    # FB-E5 (Petru, FOOD-17). Not built yet. The no-double-booking rule is
-    # FOOD-16, enforced inside the reserve route.
-    raise NotImplementedError
+    # FB-E5 (Petru, FOOD-17). Expires every available listing whose
+    # collection deadline has already passed. Returns how many changed.
+    #
+    # Only 'available' listings expire. A 'reserved' one is left alone,
+    # because a charity has already claimed it and may still be collecting.
+    # Deadlines are saved as YYYY-MM-DD text, and text in that format sorts
+    # in date order, so "< today" works directly in SQL.
+    conn = get_db()
+    cur = conn.execute(
+        """
+        UPDATE listings SET status = 'expired'
+        WHERE status = 'available' AND collection_deadline < ?
+        """,
+        (date.today().isoformat(),),
+    )
+    conn.commit()
+    return cur.rowcount
+
+
+@app.before_request
+def expire_old_listings():
+    # FB-E5 (Petru, FOOD-17). Runs before every request, which is what makes
+    # expiry automatic (FR-07). It's one quick UPDATE, so it's cheap.
+    # CSS and other static files don't need it, so they're skipped.
+    if request.endpoint != "static":
+        mark_expired()
+
+
+def claim_listing(listing_id, recipient_id):
+    # FB-E5 (Petru, FOOD-16). Reserves a listing for a recipient, but only if
+    # it's still available and not past its deadline.
+    #
+    # Returns the new reservation's id if it worked, or None if the listing
+    # was already taken, expired, or doesn't exist. The caller (the reserve
+    # route) then shows the right message.
+    #
+    # Why it's safe: the UPDATE only changes the listing if it is STILL
+    # 'available' at that exact moment. If two people click Reserve at the
+    # same time, only the first UPDATE matches; the second finds the status
+    # already 'reserved', changes nothing, and gets None back.
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            """
+            UPDATE listings SET status = 'reserved'
+            WHERE id = ? AND status = 'available' AND collection_deadline >= ?
+            """,
+            (listing_id, date.today().isoformat()),
+        )
+        if cur.rowcount != 1:
+            # Nothing changed, so someone else got it first (or it's expired
+            # or missing). Undo and report failure.
+            conn.rollback()
+            return None
+
+        cur = conn.execute(
+            "INSERT INTO reservations (listing_id, recipient_id) VALUES (?, ?)",
+            (listing_id, recipient_id),
+        )
+        # Both changes are saved together in one go, or not at all.
+        conn.commit()
+        return cur.lastrowid
+    except sqlite3.IntegrityError:
+        # The unique index in schema.sql caught a second active reservation.
+        # This is the last safety net; undo everything and report failure.
+        conn.rollback()
+        return None
 
 
 # ============================================================================

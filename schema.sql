@@ -42,6 +42,6 @@ CREATE TABLE reservations (
 -- TODO Petru (FB-E5 Integrity, FOOD-16): uncomment when you build the guards -
 -- this stops a listing ever having two active reservations at once, as a
 -- database-level safety net on top of the check in the reserve route.
--- CREATE UNIQUE INDEX ux_one_active_reservation
---     ON reservations (listing_id)
---     WHERE status = 'reserved';
+CREATE UNIQUE INDEX ux_one_active_reservation
+    ON reservations (listing_id)
+    WHERE status = 'reserved';
