@@ -11,6 +11,7 @@ rest are skeletons for their owners to fill in.
 """
 
 import sqlite3
+from datetime import date
 
 from flask import Flask, flash, g, redirect, render_template, request, url_for
 from flask_login import (
@@ -159,28 +160,198 @@ def logout():
 # ============================================================================
 # Donors post surplus food and manage their own listings.
 
+def donor_only():
+    """Checks the logged-in user is a donor.
+
+    Returns None if they are, so the route can carry on. If they are not,
+    it returns a redirect to the dashboard with a warning, and the route
+    should send that straight back. @login_required has already made sure
+    someone is logged in before this runs.
+    """
+    if current_user.role != "donor":
+        flash("Only donors can manage listings.", "warning")
+        return redirect(url_for("dashboard"))
+    return None
+
+
+def get_own_listing(listing_id):
+    """Fetches one listing, but only if it belongs to the logged-in donor.
+
+    Filtering on donor_id inside the SQL means another donor's listing
+    simply comes back as None, the same as a listing that doesn't exist.
+    That way we never reveal whether someone else's listing ID is real.
+    """
+    return query_db(
+        "SELECT * FROM listings WHERE id = ? AND donor_id = ?",
+        (listing_id, current_user.id),
+        one=True,
+    )
+
+
+def read_listing_form():
+    """Reads the listing form and checks every field.
+
+    Returns two things:
+      - data:   a dict of the cleaned-up values (so the form can be refilled
+                if something is wrong and the donor doesn't lose their typing)
+      - errors: a list of plain-English problems. Empty means all good.
+    """
+    data = {
+        "title": request.form.get("title", "").strip(),
+        "category": request.form.get("category", "").strip(),
+        "quantity": request.form.get("quantity", "").strip(),
+        "location": request.form.get("location", "").strip(),
+        "collection_deadline": request.form.get("collection_deadline", "").strip(),
+    }
+    errors = []
+
+    # Text fields just need to be filled in.
+    if not data["title"]:
+        errors.append("Give the listing a title.")
+    if not data["category"]:
+        errors.append("Pick a category.")
+    if not data["location"]:
+        errors.append("Say where the food can be collected from.")
+
+    # Quantity has to be a whole number above zero. int() fails on things
+    # like "abc" or "2.5", so we catch that rather than letting it crash.
+    try:
+        quantity = int(data["quantity"])
+        if quantity < 1:
+            errors.append("Quantity must be at least 1.")
+        else:
+            data["quantity"] = quantity
+    except ValueError:
+        errors.append("Quantity must be a whole number.")
+
+    # The deadline must be a real date (YYYY-MM-DD, which is what an HTML
+    # date input sends) and can't already be in the past. Today is allowed.
+    try:
+        deadline = date.fromisoformat(data["collection_deadline"])
+        if deadline < date.today():
+            errors.append("The collection deadline can't be in the past.")
+    except ValueError:
+        errors.append("Enter the collection deadline as a date.")
+
+    return data, errors
+
+
 @app.route("/listings/add", methods=["GET", "POST"])
+@login_required
 def listings_add():
-    # FB-E2 (Petru, FOOD-5). Not built yet.
+    # FB-E2 (Petru, FOOD-5). A donor creates a new listing.
+    not_allowed = donor_only()
+    if not_allowed:
+        return not_allowed
+
     if request.method == "POST":
-        flash("Adding listings isn't built yet.", "warning")
+        data, errors = read_listing_form()
+        if errors:
+            # Show every problem at once, then refill the form with what
+            # they typed so they only have to fix the wrong bits.
+            for error in errors:
+                flash(error, "danger")
+            return render_template("listings/form.html", listing=data)
+
+        # donor_id comes from the session, never from the form, so nobody
+        # can create a listing in someone else's name. status and
+        # created_at fill themselves in from the schema defaults.
+        execute_db(
+            """
+            INSERT INTO listings
+                (donor_id, title, category, quantity, location, collection_deadline)
+            VALUES (?, ?, ?, ?, ?, ?)
+            """,
+            (current_user.id, data["title"], data["category"], data["quantity"],
+             data["location"], data["collection_deadline"]),
+        )
+        flash("Listing added.", "success")
+        return redirect(url_for("dashboard"))
+
+    # GET: show an empty form.
     return render_template("listings/form.html", listing=None)
 
 
 @app.route("/listings/<int:listing_id>/edit", methods=["GET", "POST"])
+@login_required
 def listings_edit(listing_id):
-    # FB-E2 (Petru, FOOD-5). Not built yet.
+    # FB-E2 (Petru, FOOD-5). A donor changes one of their own listings.
+    not_allowed = donor_only()
+    if not_allowed:
+        return not_allowed
+
+    listing = get_own_listing(listing_id)
+    if listing is None:
+        flash("That listing wasn't found.", "danger")
+        return redirect(url_for("dashboard"))
+
+    # Once a charity has reserved it (or it's collected or expired), the
+    # details are locked, so the charity doesn't turn up for something
+    # that changed under them.
+    if listing["status"] != "available":
+        flash("Only available listings can be edited.", "warning")
+        return redirect(url_for("dashboard"))
+
     if request.method == "POST":
-        flash("Editing listings isn't built yet.", "warning")
-    return render_template("listings/form.html", listing=None)
+        data, errors = read_listing_form()
+        if errors:
+            for error in errors:
+                flash(error, "danger")
+            # Keep the id in the dict so the form posts back to this listing.
+            data["id"] = listing_id
+            return render_template("listings/form.html", listing=data)
+
+        # The "AND donor_id = ?" is a second safety net on top of the
+        # ownership check above.
+        execute_db(
+            """
+            UPDATE listings
+            SET title = ?, category = ?, quantity = ?, location = ?,
+                collection_deadline = ?
+            WHERE id = ? AND donor_id = ?
+            """,
+            (data["title"], data["category"], data["quantity"], data["location"],
+             data["collection_deadline"], listing_id, current_user.id),
+        )
+        flash("Listing updated.", "success")
+        return redirect(url_for("dashboard"))
+
+    # GET: show the form already filled in with the current values.
+    return render_template("listings/form.html", listing=listing)
 
 
 @app.route("/listings/<int:listing_id>/delete", methods=["POST"])
+@login_required
 def listings_delete(listing_id):
-    # FB-E2 (Petru, FOOD-5). Not built yet.
-    flash("Deleting listings isn't built yet.", "warning")
-    return redirect(url_for("dashboard"))
+    # FB-E2 (Petru, FOOD-5). A donor removes one of their own listings.
+    # This is POST-only, so a stray link or page preload can't delete anything.
+    not_allowed = donor_only()
+    if not_allowed:
+        return not_allowed
 
+    listing = get_own_listing(listing_id)
+    if listing is None:
+        flash("That listing wasn't found.", "danger")
+        return redirect(url_for("dashboard"))
+
+    # If any reservation has ever pointed at this listing (even a cancelled
+    # one), deleting it would break the foreign key and crash. It would
+    # also wipe the history the admin report needs. So we refuse instead.
+    has_reservations = query_db(
+        "SELECT 1 FROM reservations WHERE listing_id = ? LIMIT 1",
+        (listing_id,),
+        one=True,
+    )
+    if has_reservations:
+        flash("This listing has reservations, so it can't be deleted.", "warning")
+        return redirect(url_for("dashboard"))
+
+    execute_db(
+        "DELETE FROM listings WHERE id = ? AND donor_id = ?",
+        (listing_id, current_user.id),
+    )
+    flash("Listing deleted.", "success")
+    return redirect(url_for("dashboard"))
 
 # ============================================================================
 # 4. DISCOVERY / SEARCH  (Petru, FB-E3 / FOOD-8)
