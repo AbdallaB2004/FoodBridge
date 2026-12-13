@@ -267,9 +267,36 @@ def cancel_reservation(reservation_id):
     return redirect(url_for("dashboard"))
 
 @app.route("/reservations/<int:reservation_id>/collect", methods=["POST"])
+@login_required
 def mark_collected(reservation_id):
-    # FB-E4 (Devidas, FOOD-11). Not built yet.
-    flash("Marking collected isn't built yet.", "warning")
+    # Only donors can confirm collection
+    if current_user.role != "donor":
+        return "Only donors can confirm collection.", 403
+
+    with get_db() as db:
+        # Check ownership, reservation status and deadline
+        result = db.execute("""
+            UPDATE listings SET status = 'collected'
+            WHERE donor_id = ? AND status = 'reserved'
+              AND date(collection_deadline) >= date('now')
+              AND id = (
+                  SELECT listing_id FROM reservations
+                  WHERE id = ? AND status = 'reserved'
+              )
+        """, (current_user.id, reservation_id))
+
+        # Check whether collection was successful
+        if result.rowcount != 1:
+            flash("Unable to confirm this collection.", "warning")
+            return redirect(url_for("dashboard"))
+
+        # Update the reservation status
+        db.execute("""
+            UPDATE reservations SET status = 'collected'
+            WHERE id = ?
+        """, (reservation_id,))
+
+    flash("Collection confirmed.", "success")
     return redirect(url_for("dashboard"))
 
 
