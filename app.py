@@ -229,11 +229,42 @@ def reserve(listing_id):
     return redirect(url_for("dashboard"))
 
 @app.route("/reservations/<int:reservation_id>/cancel", methods=["POST"])
+@login_required
 def cancel_reservation(reservation_id):
-    # FB-E4 (Devidas, FOOD-11). Not built yet.
-    flash("Cancelling isn't built yet.", "warning")
-    return redirect(url_for("dashboard"))
+    # Only recipients can cancel reservations
+    if current_user.role != "recipient":
+        return "Only recipients can cancel reservations.", 403
 
+    with get_db() as db:
+        # Cancel only the recipient's own active reservation
+        result = db.execute("""
+            UPDATE reservations
+            SET status = 'cancelled'
+            WHERE id = ? AND recipient_id = ?
+            AND status = 'reserved'
+        """, (reservation_id, current_user.id))
+
+        # Check whether cancellation was successful
+        if result.rowcount != 1:
+            flash("Unable to cancel this reservation.", "warning")
+            return redirect(url_for("dashboard"))
+
+        # Make the listing available again unless expired
+        db.execute("""
+            UPDATE listings
+            SET status = CASE
+                WHEN date(collection_deadline) >= date('now')
+                THEN 'available'
+                ELSE 'expired'
+            END
+            WHERE id = (
+                SELECT listing_id FROM reservations WHERE id = ?
+            )
+            AND status = 'reserved'
+        """, (reservation_id,))
+
+    flash("Reservation cancelled successfully.", "success")
+    return redirect(url_for("dashboard"))
 
 @app.route("/reservations/<int:reservation_id>/collect", methods=["POST"])
 def mark_collected(reservation_id):
