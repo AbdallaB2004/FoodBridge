@@ -200,12 +200,33 @@ def listings_list():
 # A recipient claims a listing to collect, and can cancel it.
 
 @app.route("/listings/<int:listing_id>/reserve", methods=["POST"])
+@login_required
 def reserve(listing_id):
-    # FB-E4 (Devidas, FOOD-11). Not built yet. Needs the FB-E5 guards first:
-    # no double-booking (FOOD-16) and not past its deadline (FOOD-17).
-    flash("Reservations aren't built yet.", "warning")
-    return redirect(url_for("listings_list"))
+    # Only recipients can reserve donations
+    if current_user.role != "recipient":
+        return "Only recipients can reserve food.", 403
 
+    with get_db() as db:
+        # Reserve an available listing before its deadline
+        result = db.execute("""
+            UPDATE listings SET status = 'reserved'
+            WHERE id = ? AND status = 'available'
+            AND date(collection_deadline) >= date('now')
+        """, (listing_id,))
+
+        # Check whether the listing was available
+        if result.rowcount != 1:
+            flash("This listing is unavailable or expired.", "warning")
+            return redirect(url_for("listings_list"))
+
+        # Save the reservation in the database
+        db.execute("""
+            INSERT INTO reservations (listing_id, recipient_id)
+            VALUES (?, ?)
+        """, (listing_id, current_user.id))
+
+    flash("Reservation confirmed.", "success")
+    return redirect(url_for("dashboard"))
 
 @app.route("/reservations/<int:reservation_id>/cancel", methods=["POST"])
 def cancel_reservation(reservation_id):
