@@ -273,12 +273,32 @@ def dashboard():
 @app.route("/admin")
 @login_required
 def admin():
-    # Restrict access to administrators only
+    # Only administrators can access this page
     if current_user.role != "admin":
-        return "Only administrators can access this page.", 403
+        return "Access denied.", 403
 
-    return render_template("admin.html")
+    # Retrieve all registered users
+    users = query_db("""
+        SELECT id, name, email, role, created_at
+        FROM users
+        ORDER BY id DESC
+    """)
 
+    # Retrieve all donations and their donor names
+    donations = query_db("""
+        SELECT l.id, l.title, l.category, l.quantity,
+               l.location, l.collection_deadline,
+               l.status, u.name AS donor_name
+        FROM listings l
+        JOIN users u ON l.donor_id = u.id
+        ORDER BY l.id DESC
+    """)
+
+    return render_template(
+        "admin.html",
+        users=users,
+        donations=donations
+    )
 # ============================================================================
 # 9. POLISH  (FB-E8 / FOOD-24, Sprint 4)
 # ============================================================================
