@@ -5,7 +5,7 @@ import pytest
 
 @pytest.mark.parametrize(
     "path",
-    ["/", "/login", "/register", "/listings", "/listings/add", "/admin"],
+   ["/", "/login", "/register", "/listings", "/listings/add"],
 )
 def test_page_loads(client, path):
     assert client.get(path).status_code == 200

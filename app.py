@@ -271,11 +271,13 @@ def dashboard():
 # All users and donations (FOOD-22), and a totals report (FOOD-23).
 
 @app.route("/admin")
+@login_required
 def admin():
-    # FB-E7 (Devidas). Not built yet. Covers the users/donations view (FOOD-22)
-    # and the totals report (FOOD-23).
-    return render_template("admin.html")
+    # Restrict access to administrators only
+    if current_user.role != "admin":
+        return "Only administrators can access this page.", 403
 
+    return render_template("admin.html")
 
 # ============================================================================
 # 9. POLISH  (FB-E8 / FOOD-24, Sprint 4)
